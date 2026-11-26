@@ -33,8 +33,9 @@ from extensions import csrf, db, login_manager  # noqa: E402
 from i18n import get_locale, localized, t  # noqa: E402
 from services.scoring import GameFinishedError, clean_points, finished_games  # noqa: E402
 from models import ROLE_ADMIN, ROLE_INSTRUCTOR, ROLES, User  # noqa: E402
-from routes.games import GAMES  # noqa: E402
+from routes.games import GAMES, GAMES_BY_SLUG  # noqa: E402
 from services.context import get_current_match  # noqa: E402
+from services.game_settings import enabled_games, is_enabled  # noqa: E402
 from services.model_manager import ModelManager  # noqa: E402
 
 APP_ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -73,6 +74,7 @@ def create_app(config, config_path):
 
     _register_blueprints(app)
     _register_cli_commands(app)
+    _register_game_gate(app)
     _register_error_handlers(app)
     _register_template_globals(app)
 
@@ -144,11 +146,32 @@ def _register_template_globals(app):
             "t": t,
             "localized": localized,
             "locale": get_locale(),
-            "games": GAMES,
+            # Games switched on in Admin > Giochi (dashboard, results...);
+            # all_games for admin pages that list every game.
+            "games": enabled_games() if current_user.is_authenticated else [],
+            "all_games": GAMES,
             "current_match": match,
             # Games finished in the current match (game bar: finish / reopen).
             "current_finished_games": finished_games(match) if match is not None else set(),
         }
+
+
+def _register_game_gate(app):
+    """A game switched off in Admin > Giochi can't be played: its page sends
+    the instructor back to the dashboard, its APIs answer 404. Its content
+    pages (<slug>.content*) stay open so admins can still prepare it."""
+
+    @app.before_request
+    def game_switched_off():
+        slug = request.blueprint
+        if slug not in GAMES_BY_SLUG or (request.endpoint or "").startswith(f"{slug}.content"):
+            return None
+        if is_enabled(slug):
+            return None
+        if "/api/" in request.path:
+            return jsonify({"error": t("game.disabled", game=t(f"games.{slug}.title"))}), 404
+        flash(t("game.disabled", game=t(f"games.{slug}.title")), "info")
+        return redirect(url_for("home.index"))
 
 
 def _register_error_handlers(app):
@@ -208,6 +231,15 @@ def _upgrade_schema(app):
         db.session.commit()
         app.logger.info("Schema upgrade: noise_targets.category added, %d default sounds categorised",
                         backfill_categories())
+
+    columns = {column["name"] for column in inspect(db.engine).get_columns("voice_volunteers")}
+    if "in_game" not in columns:
+        db.session.execute(text("ALTER TABLE voice_volunteers ADD COLUMN in_game BOOLEAN NOT NULL DEFAULT 0"))
+        # Before this column, "in the game" meant "has clips".
+        db.session.execute(text("UPDATE voice_volunteers SET in_game = 1 WHERE id IN "
+                                "(SELECT DISTINCT volunteer_id FROM voice_clips)"))
+        db.session.commit()
+        app.logger.info("Schema upgrade: voice_volunteers.in_game added")
 
 
 def _check_password(password):

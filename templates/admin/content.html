@@ -4,7 +4,7 @@
 {% include "partials/admin_tabs.html" %}
 <p class="muted">{{ t('admin.content_intro') }}</p>
 <div class="grid grid--2">
-  {% for game in games %}
+  {% for game in all_games %}
   <a class="game-card" href="{{ url_for(game.slug ~ '.content') }}">
     <img class="game-card__art" src="{{ url_for('static', filename=game.image) }}" alt="" loading="lazy">
     <h2>{{ t('games.' ~ game.slug ~ '.title') }}</h2>

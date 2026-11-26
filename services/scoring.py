@@ -2,9 +2,9 @@
 up and ranks them.
 
 Per game: teams ranked by the sum of their points in that game.
-Final: placement points per game (config.scoring.placement_points: 1st gets
-the first value, 2nd the second, ..., every lower place the last value),
-summed across games; raw points break ties. Ties use competition ranking (1, 1, 3): tied teams share a placement
+Final: placement points per game (placement_table(): 1st gets the game's
+games.<game>.top_points, each next place scoring.placement_step less, every
+place below scoring.placement_places the last value), summed across games; raw points break ties. Ties use competition ranking (1, 1, 3): tied teams share a placement
 and the same placement points.
 """
 
@@ -114,36 +114,51 @@ def games_played(match):
     return {game for (game,) in rows}
 
 
-def standings(match, placement_points):
+def placement_table(config):
+    """{game: [points for 1st, 2nd, ...]} for the games that are switched on,
+    e.g. top_points 10 -> [10, 8, 6, 4]. top_points comes from the admin UI
+    (services/game_settings.py), defaulting to games.<game>.top_points."""
+    from services.game_settings import game_settings
+
+    step, places = config.scoring.placement_step, config.scoring.placement_places
+    return {
+        game: [clean_points(max(0, setting["top_points"] - step * i)) for i in range(places)]
+        for game, setting in game_settings().items() if setting["enabled"]
+    }
+
+
+def standings(match, placement):
     """Everything the results pages need, in one structure.
 
     Games nobody has played yet are left out of the final ranking, so a
     match in progress doesn't hand out placement points for 0-0-0-0 ties.
+    Only the games in `placement` (the ones switched on) are included.
     """
+    games = [game for game in GAME_SLUGS if game in placement]
     totals = game_points(match)
-    played = games_played(match)
+    played = games_played(match) & set(games)
     teams_by_id = {team.id: team for team in match.teams}
 
     per_game = {}
-    for game in GAME_SLUGS:
+    for game in games:
         rows = [{"team": teams_by_id[tid], "points": pts} for tid, pts in totals[game].items()]
         ranked = _rank(rows, key=lambda r: r["points"])
         for row in ranked:
-            row["placement_points"] = _placement_value(row["rank"], placement_points) if game in played else 0
+            row["placement_points"] = _placement_value(row["rank"], placement[game]) if game in played else 0
         per_game[game] = ranked
 
     final_rows = []
     for team in match.teams:
         placement_total = sum(
-            next(r["placement_points"] for r in per_game[game] if r["team"].id == team.id) for game in GAME_SLUGS
+            next(r["placement_points"] for r in per_game[game] if r["team"].id == team.id) for game in games
         )
-        raw_total = clean_points(sum(totals[game][team.id] for game in GAME_SLUGS))
+        raw_total = clean_points(sum(totals[game][team.id] for game in games))
         final_rows.append({
             "team": team,
             "placement_total": placement_total,
             "raw_total": raw_total,
-            "ranks": {game: next(r["rank"] for r in per_game[game] if r["team"].id == team.id) for game in GAME_SLUGS},
-            "points": {game: totals[game][team.id] for game in GAME_SLUGS},
+            "ranks": {game: next(r["rank"] for r in per_game[game] if r["team"].id == team.id) for game in games},
+            "points": {game: totals[game][team.id] for game in games},
         })
     final = _rank(final_rows, key=lambda r: (r["placement_total"], r["raw_total"]))
     return {"per_game": per_game, "final": final, "played": played}
@@ -153,9 +168,9 @@ def _placement_value(rank, placement_points):
     return placement_points[min(rank, len(placement_points)) - 1]
 
 
-def standings_json(match, placement_points):
+def standings_json(match, placement):
     """JSON-safe version of standings() for the live projector view."""
-    data = standings(match, placement_points)
+    data = standings(match, placement)
 
     def team_dict(team):
         return {"id": team.id, "name": team.name, "color": team.color}

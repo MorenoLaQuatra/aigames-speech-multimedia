@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ t('admin.tab_games') }}{% endblock %}
+{% block content %}
+{% include "partials/admin_tabs.html" %}
+<p class="muted">{{ t('admin.games_intro', step=step, places=places) }}</p>
+<form method="post" action="{{ url_for('admin.save_games') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>{{ t('admin.games_game') }}</th>
+          <th>{{ t('admin.games_active') }}</th>
+          <th>{{ t('admin.games_top_points') }}</th>
+          <th>{{ t('admin.games_places') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for game in all_games %}
+      {% set setting = settings[game.slug] %}
+      <tr class="{{ 'admin-game--off' if not setting.enabled }}">
+        <td><span class="game-title"><img class="game-thumb game-thumb--sm" src="{{ url_for('static', filename=game.thumb) }}" alt="">{{ t('games.' ~ game.slug ~ '.title') }}</span></td>
+        <td>
+          <label class="checkbox">
+            <input type="checkbox" name="enabled-{{ game.slug }}" {{ 'checked' if setting.enabled }}>
+            {{ t('admin.games_on') }}
+          </label>
+        </td>
+        <td class="admin-game__points">
+          <input type="number" name="top-{{ game.slug }}" value="{{ setting.top_points }}" min="0" max="{{ top_max }}" step="1" required
+                 aria-label="{{ t('admin.games_top_points') }} - {{ t('games.' ~ game.slug ~ '.title') }}">
+        </td>
+        <td class="caption nowrap">{{ setting.places | join(' / ') }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="caption">{{ t('admin.games_off_explain') }}</p>
+  <button type="submit" class="btn"><i class="fa-solid fa-floppy-disk"></i>{{ t('common.save') }}</button>
+</form>
+{% endblock %}

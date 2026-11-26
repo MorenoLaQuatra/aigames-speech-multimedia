@@ -364,6 +364,8 @@ textarea { min-height: 96px; resize: vertical; }
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
 .checkbox { display: inline-flex; align-items: center; gap: var(--sp-2); font-weight: 500; }
 .input-inline { display: flex; gap: var(--sp-2); }
+.admin-game__points input { width: 6rem; }
+.admin-game--off .game-title { opacity: 0.5; }
 .input-inline input, .input-inline select { flex: 1; }
 
 /* ------------------------------------------------------------------ tables */

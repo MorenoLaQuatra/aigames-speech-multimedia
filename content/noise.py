@@ -9,6 +9,7 @@ starting the model.
 
 import json
 import os
+import re
 
 from extensions import db
 from models import NOISE_ANIMALS, NOISE_HUMAN, NOISE_OTHER, NoiseTarget
@@ -18,6 +19,15 @@ _LABELS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "audiose
 with open(_LABELS_PATH, encoding="utf-8") as _f:
     AUDIOSET_LABELS = json.load(_f)
 _LABEL_SET = set(AUDIOSET_LABELS)
+
+
+# Example clips heard before imitating (tools/fetch_noise_examples.py).
+EXAMPLES_DIR = "audio/noise"  # under static/
+
+
+def example_slug(name_en):
+    """File name (without .mp3) of a target's example clip."""
+    return re.sub(r"[^a-z0-9]+", "-", name_en.lower()).strip("-")
 
 
 def unknown_labels(labels):

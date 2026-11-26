@@ -20,6 +20,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const countdownEl = document.getElementById("countdown");
   const levelEl = document.getElementById("level");
   const playback = document.getElementById("playback");
+  const exampleBtn = document.getElementById("example-btn");
+  const exampleAudio = document.getElementById("example-audio");
 
   let target = null;
   let category = null;
@@ -51,6 +53,10 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("target-emoji").textContent = target.emoji;
     document.getElementById("target-name").textContent = target.name;
     document.getElementById("target-category").textContent = cfg.categories[target.category];
+    stopExample();
+    exampleBtn.classList.toggle("hidden", !target.example);
+    if (target.example) exampleAudio.src = target.example;
+    else exampleAudio.removeAttribute("src");
     showStep("target");
     updateRecordButton();
   }
@@ -84,8 +90,19 @@ document.addEventListener("DOMContentLoaded", () => {
     await sleep(GO_BEEP_MS + BEEP_DECAY_MS);
   }
 
+  /* Example of the sound, heard before imitating it. */
+  function stopExample() {
+    exampleAudio.pause();
+    exampleAudio.currentTime = 0;
+  }
+  exampleBtn.addEventListener("click", () => {
+    stopExample();
+    exampleAudio.play().catch((err) => window.showToast(err.message, "error"));
+  });
+
   async function record() {
     if (busy || !target) return;
+    stopExample(); // the microphone must not hear the example
     busy = true;
     updateRecordButton();
     try {

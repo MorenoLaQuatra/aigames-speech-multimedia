@@ -148,6 +148,20 @@ class ScoreEvent(db.Model):
         return json.loads(self.detail_json)
 
 
+class GameSetting(db.Model):
+    """Per-game settings an admin changes in the web UI (Admin > Giochi):
+    whether the game is on, and the placement points for 1st place. A game
+    without a row uses configs/app.yaml (on, games.<game>.top_points)."""
+
+    __tablename__ = "game_settings"
+
+    game = db.Column(db.String(20), primary_key=True)
+    enabled = db.Column(db.Boolean, nullable=False, default=True)
+    top_points = db.Column(db.Integer, nullable=False)
+    updated_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    updated_at = db.Column(db.DateTime, nullable=False, default=utcnow, onupdate=utcnow)
+
+
 class GameFinish(db.Model):
     """A game the instructor has finished ("Concludi gioco") in a match: its
     scores are locked (services/scoring.py add_score) and its results can be
@@ -269,6 +283,10 @@ class VoiceVolunteer(db.Model):
     # required when games.voices.require_consent is true).
     consent_confirmed_at = db.Column(db.DateTime, nullable=True)
     consent_confirmed_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    # True once clips were generated with this volunteer in the draw - even
+    # if the draw gave them no clip at all. Such volunteers are the guess
+    # options, and their recording is then locked.
+    in_game = db.Column(db.Boolean, nullable=False, default=False)
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
 
     team = db.relationship("Team")

@@ -13,11 +13,12 @@ from wtforms.validators import DataRequired, Length, Optional
 from extensions import db
 from i18n import t
 from models import MATCH_ACTIVE, MATCH_ARCHIVED, TEAM_COLORS, Match, ScoreEvent, Team
-from routes.games import GAMES, GAMES_BY_SLUG
+from routes.games import GAMES_BY_SLUG
 from services.context import clear_current_match, get_current_match, set_current_match
+from services.game_settings import enabled_games, is_enabled
 from services.matches import delete_match
 from services.media import delete_match_media
-from services.scoring import GAME_SLUGS, add_score, finish_game, reopen_game, standings, standings_json
+from services.scoring import GAME_SLUGS, add_score, finish_game, placement_table, reopen_game, standings, standings_json
 
 matches_bp = Blueprint("matches", __name__, url_prefix="/matches")
 
@@ -125,7 +126,7 @@ def detail(match_id):
               .order_by(ScoreEvent.created_at.desc()).limit(200).all())
     adjust_form = AdjustForm()
     adjust_form.team_id.choices = [(team.id, team.name) for team in match.teams]
-    adjust_form.game.choices = [(g["slug"], t(f"games.{g['slug']}.title")) for g in GAMES]
+    adjust_form.game.choices = [(g["slug"], t(f"games.{g['slug']}.title")) for g in enabled_games()]
     return render_template("matches/detail.html", match=match, events=events, adjust_form=adjust_form,
                            team_form=TeamForm(), max_teams=MAX_TEAMS,
                            is_current=(get_current_match() is not None and get_current_match().id == match.id))
@@ -277,7 +278,7 @@ def adjust_score(match_id):
     match = _get_match(match_id)
     form = AdjustForm()
     form.team_id.choices = [(team.id, team.name) for team in match.teams]
-    form.game.choices = [(g, g) for g in GAME_SLUGS]
+    form.game.choices = [(g["slug"], g["slug"]) for g in enabled_games()]
     if not _require_editable(match):
         return redirect(url_for("matches.detail", match_id=match.id))
     if not form.validate_on_submit() or form.points.data == 0:
@@ -308,7 +309,7 @@ def delete_score(match_id, event_id):
 # ---------------------------------------------------------------- game finish
 
 def _check_game(game):
-    if game not in GAMES_BY_SLUG:
+    if game not in GAMES_BY_SLUG or not is_enabled(game):
         abort(404)
 
 
@@ -343,9 +344,9 @@ def reopen_game_route(match_id, game):
 @login_required
 def results(match_id):
     match = _get_match(match_id)
-    data = standings(match, current_app.games_config.scoring.placement_points)
-    return render_template("matches/results.html", match=match, standings=data,
-                           placement_points=current_app.games_config.scoring.placement_points)
+    placement = placement_table(current_app.games_config)
+    data = standings(match, placement)
+    return render_template("matches/results.html", match=match, standings=data, placement=placement)
 
 
 @matches_bp.route("/<int:match_id>/display")
@@ -356,7 +357,7 @@ def display(match_id):
         "url": url_for("matches.api_standings", match_id=match.id),
         "refreshMs": 5000,
         "games": [{"slug": g["slug"], "thumb": url_for("static", filename=g["thumb"]),
-                   "title": t(f"games.{g['slug']}.title")} for g in GAMES],
+                   "title": t(f"games.{g['slug']}.title")} for g in enabled_games()],
         "strings": {"points": t("results.points_short"), "notPlayed": t("results.not_played")},
     }
     return render_template("matches/display.html", match=match, page_config=page_config)
@@ -366,10 +367,10 @@ def display(match_id):
 @login_required
 def game_display(match_id, game):
     """Full-screen results of one game: rank, points in the game and the
-    placement points it gives towards the final ranking (10/8/6/4)."""
+    placement points it gives towards the final ranking (e.g. 10/8/6/4)."""
     match = _get_match(match_id)
     _check_game(game)
-    placement_points = current_app.games_config.scoring.placement_points
+    placement_points = placement_table(current_app.games_config)[game]
     page_config = {
         "url": url_for("matches.api_standings", match_id=match.id),
         "game": game,
@@ -386,4 +387,4 @@ def game_display(match_id, game):
 @login_required
 def api_standings(match_id):
     match = _get_match(match_id)
-    return jsonify(standings_json(match, current_app.games_config.scoring.placement_points))
+    return jsonify(standings_json(match, placement_table(current_app.games_config)))

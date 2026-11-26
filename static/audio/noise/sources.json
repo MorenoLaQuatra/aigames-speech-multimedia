@@ -1,0 +1,281 @@
+{
+  "dog": {
+    "target": "Dog",
+    "youtube_id": "31c2kosdtuo",
+    "start_seconds": 1.0,
+    "audioset_labels": [
+      "Alarm",
+      "Dog",
+      "Animal"
+    ],
+    "classifier_probability": 0.547
+  },
+  "cat": {
+    "target": "Cat",
+    "youtube_id": "LyIhmCTPLUc",
+    "start_seconds": 1.5,
+    "audioset_labels": [
+      "Cat",
+      "Domestic animals, pets",
+      "Meow",
+      "Animal"
+    ],
+    "classifier_probability": 0.935
+  },
+  "rooster": {
+    "target": "Rooster",
+    "youtube_id": "UUjPZPtqG5k",
+    "start_seconds": 2.5,
+    "audioset_labels": [
+      "Fowl",
+      "Crowing, cock-a-doodle-doo",
+      "Chicken, rooster"
+    ],
+    "classifier_probability": 0.907
+  },
+  "cow": {
+    "target": "Cow",
+    "youtube_id": "7PEL4NrU1Jk",
+    "start_seconds": 0.0,
+    "audioset_labels": [
+      "Cattle, bovinae",
+      "Moo",
+      "Livestock, farm animals, working animals"
+    ],
+    "classifier_probability": 0.936
+  },
+  "sheep": {
+    "target": "Sheep",
+    "youtube_id": "UyCfhj3LXVk",
+    "start_seconds": 3.5,
+    "audioset_labels": [
+      "Sheep",
+      "Bleat"
+    ],
+    "classifier_probability": 0.91
+  },
+  "pig": {
+    "target": "Pig",
+    "youtube_id": "evrjgW1fMAE",
+    "start_seconds": 0.0,
+    "audioset_labels": [
+      "Pig",
+      "Animal"
+    ],
+    "classifier_probability": 0.774
+  },
+  "horse": {
+    "target": "Horse",
+    "youtube_id": "KBXO0J_n1Mc",
+    "start_seconds": 5.5,
+    "audioset_labels": [
+      "Horse",
+      "Animal"
+    ],
+    "classifier_probability": 0.876
+  },
+  "duck": {
+    "target": "Duck",
+    "youtube_id": "oOoxb4Fr65k",
+    "start_seconds": 0.0,
+    "audioset_labels": [
+      "Quack",
+      "Duck"
+    ],
+    "classifier_probability": 0.869
+  },
+  "frog": {
+    "target": "Frog",
+    "youtube_id": "8HbSCdmDTbk",
+    "start_seconds": 0.5,
+    "audioset_labels": [
+      "Croak",
+      "Frog"
+    ],
+    "classifier_probability": 0.95
+  },
+  "lion": {
+    "target": "Lion",
+    "youtube_id": "xneiSfKk0Lo",
+    "start_seconds": 3.0,
+    "audioset_labels": [
+      "Roar",
+      "Roaring cats (lions, tigers)"
+    ],
+    "classifier_probability": 0.925
+  },
+  "howling-wolf": {
+    "target": "Howling wolf",
+    "youtube_id": "SzY85V52hgo",
+    "start_seconds": 4.5,
+    "audioset_labels": [
+      "Howl"
+    ],
+    "classifier_probability": 0.939
+  },
+  "owl": {
+    "target": "Owl",
+    "youtube_id": "DkhdvvtvwTE",
+    "start_seconds": 5.5,
+    "audioset_labels": [
+      "Hoot",
+      "Owl"
+    ],
+    "classifier_probability": 0.968
+  },
+  "little-bird": {
+    "target": "Little bird",
+    "youtube_id": "GfBLdXorXks",
+    "start_seconds": 5.5,
+    "audioset_labels": [
+      "Bird",
+      "Bird vocalization, bird call, bird song",
+      "Environmental noise"
+    ],
+    "classifier_probability": 0.644
+  },
+  "siren": {
+    "target": "Siren",
+    "youtube_id": "3PVT0BcK-2I",
+    "start_seconds": 5.5,
+    "audioset_labels": [
+      "Siren",
+      "Civil defense siren"
+    ],
+    "classifier_probability": 0.813
+  },
+  "car-horn": {
+    "target": "Car horn",
+    "youtube_id": "9NPKQDaNCRk",
+    "start_seconds": 0.0,
+    "audioset_labels": [
+      "Air horn, truck horn",
+      "Vehicle horn, car horn, honking"
+    ],
+    "classifier_probability": 0.816
+  },
+  "train": {
+    "target": "Train",
+    "youtube_id": "Ma19m133Lmk",
+    "start_seconds": 6.0,
+    "audioset_labels": [
+      "Subway, metro, underground",
+      "Railroad car, train wagon",
+      "Rail transport",
+      "Train"
+    ],
+    "classifier_probability": 0.738
+  },
+  "helicopter": {
+    "target": "Helicopter",
+    "youtube_id": "EOKUV6hgMhM",
+    "start_seconds": 2.0,
+    "audioset_labels": [
+      "Helicopter"
+    ],
+    "classifier_probability": 0.78
+  },
+  "motorbike": {
+    "target": "Motorbike",
+    "youtube_id": "lj7hzmz19-M",
+    "start_seconds": 4.5,
+    "audioset_labels": [
+      "Motorcycle",
+      "Clatter"
+    ],
+    "classifier_probability": 0.31
+  },
+  "doorbell": {
+    "target": "Doorbell",
+    "youtube_id": "Oni8cJ3oNic",
+    "start_seconds": 6.0,
+    "audioset_labels": [
+      "Doorbell"
+    ],
+    "classifier_probability": 0.944
+  },
+  "ringing-phone": {
+    "target": "Ringing phone",
+    "youtube_id": "RthSBUaKjes",
+    "start_seconds": 2.5,
+    "audioset_labels": [
+      "Telephone bell ringing"
+    ],
+    "classifier_probability": 0.927
+  },
+  "sneeze": {
+    "target": "Sneeze",
+    "youtube_id": "B0Rje7Cj7W0",
+    "start_seconds": 2.0,
+    "audioset_labels": [
+      "Sneeze"
+    ],
+    "classifier_probability": 0.983
+  },
+  "cough": {
+    "target": "Cough",
+    "youtube_id": "JKUSKYdYo9w",
+    "start_seconds": 1.5,
+    "audioset_labels": [
+      "Cough"
+    ],
+    "classifier_probability": 0.542
+  },
+  "snoring": {
+    "target": "Snoring",
+    "youtube_id": "3R5YHrIFcYM",
+    "start_seconds": 4.5,
+    "audioset_labels": [
+      "Snoring"
+    ],
+    "classifier_probability": 0.891
+  },
+  "laughter": {
+    "target": "Laughter",
+    "youtube_id": "hOua7RdPg38",
+    "start_seconds": 4.0,
+    "audioset_labels": [
+      "Laughter",
+      "Baby laughter"
+    ],
+    "classifier_probability": 0.58
+  },
+  "whistling": {
+    "target": "Whistling",
+    "youtube_id": "OT1XkHtyZbQ",
+    "start_seconds": 5.5,
+    "audioset_labels": [
+      "Whistling"
+    ],
+    "classifier_probability": 0.777
+  },
+  "ticking-clock": {
+    "target": "Ticking clock",
+    "youtube_id": "B-loyKejOKs",
+    "start_seconds": 0.0,
+    "audioset_labels": [
+      "Tick-tock"
+    ],
+    "classifier_probability": 0.699
+  },
+  "mosquito": {
+    "target": "Mosquito",
+    "youtube_id": "NXWZm-WE3w0",
+    "start_seconds": 3.0,
+    "audioset_labels": [
+      "Insect",
+      "Mosquito",
+      "Fly, housefly"
+    ],
+    "classifier_probability": 0.959
+  },
+  "crying-baby": {
+    "target": "Crying baby",
+    "youtube_id": "StO32FBBIH4",
+    "start_seconds": 0.0,
+    "audioset_labels": [
+      "Baby cry, infant cry"
+    ],
+    "classifier_probability": 0.863
+  }
+}

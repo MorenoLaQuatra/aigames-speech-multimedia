@@ -72,12 +72,12 @@ def _remove_file(path):
         os.remove(path)
 
 
-def _volunteer_json(volunteer, has_clips):
+def _volunteer_json(volunteer):
     return {
         "id": volunteer.id,
         "nickname": volunteer.nickname,
         "teamId": volunteer.team_id,
-        "hasClips": has_clips,
+        "inGame": volunteer.in_game,
         "consent": volunteer.consent_confirmed_at is not None,
         "hasReference": volunteer.reference_path is not None,
         "referenceUrl": url_for("voices.reference_audio", volunteer_id=volunteer.id) if volunteer.reference_path else None,
@@ -110,7 +110,7 @@ def _state(match):
         for guess in VoiceGuess.query.filter(VoiceGuess.clip_id.in_([c.id for c in clips])):
             guesses_by_clip.setdefault(guess.clip_id, []).append(guess)
     return {
-        "volunteers": [_volunteer_json(v, v.id in {c.volunteer_id for c in clips}) for v in volunteers],
+        "volunteers": [_volunteer_json(v) for v in volunteers],
         "clips": [_clip_json(c, guesses_by_clip.get(c.id, [])) for c in clips],
         "jobRunning": voice_jobs.is_running(match.id),
         "counts": {
@@ -122,22 +122,14 @@ def _state(match):
     }
 
 
-def _round_order(volunteers, per_volunteer):
-    """Each volunteer `per_volunteer` times, shuffled, never the same
-    volunteer twice in a row when that is avoidable (greedy: always draw from
-    the volunteers with the most clips left, excluding the previous one)."""
-    remaining = {v.id: per_volunteer for v in volunteers}
-    order, previous = [], None
-    while any(remaining.values()):
-        candidates = [vid for vid, n in remaining.items() if n > 0 and vid != previous]
-        if not candidates:  # only the previous volunteer is left
-            candidates = [previous]
-        most = max(remaining[vid] for vid in candidates)
-        choice = random.choice([vid for vid in candidates if remaining[vid] == most])
-        order.append(choice)
-        remaining[choice] -= 1
-        previous = choice
-    return order
+def _round_order(volunteers, total, randomized):
+    """Volunteer id of each of `total` clips. Randomized: every clip's voice
+    is drawn independently (no minimum - a volunteer may get no clip, so the
+    teams can never rule anyone out). Otherwise volunteers take turns."""
+    ids = [v.id for v in volunteers]
+    if randomized:
+        return [random.choice(ids) for _ in range(total)]
+    return [ids[i % len(ids)] for i in range(total)]
 
 
 def _pick_phrases(match, count, language):
@@ -237,7 +229,7 @@ def api_add_volunteer(match):
 @require_current_match
 def api_volunteer(match, volunteer_id):
     volunteer = _volunteer_or_404(match, volunteer_id)
-    if VoiceClip.query.filter_by(volunteer_id=volunteer.id).first() is not None:
+    if volunteer.in_game:
         return _json_error("voices.err_volunteer_has_clips", 409)
     _remove_file(volunteer.reference_path)
     db.session.delete(volunteer)
@@ -276,9 +268,9 @@ def api_upload_reference(match, volunteer_id):
         return _json_error("voices.err_bad_audio")
     if info.duration < MIN_REFERENCE_SECONDS:
         return _json_error("voices.js_too_short", n=MIN_REFERENCE_SECONDS)
-    # Re-recording is allowed until the volunteer's clips exist; afterwards
-    # the clips would no longer match the reference.
-    if VoiceClip.query.filter_by(volunteer_id=volunteer.id).first() is not None:
+    # Re-recording is allowed until clips were generated with this volunteer
+    # in the draw; afterwards the clips would no longer match the reference.
+    if volunteer.in_game:
         return _json_error("voices.err_volunteer_has_clips", 409)
     path = new_media_path(match.id, "voice-ref", "wav")
     with open(path, "wb") as out:
@@ -293,18 +285,20 @@ def api_upload_reference(match, volunteer_id):
 @login_required
 @require_current_match
 def api_generate(match):
-    """Create clips for every volunteer with a reference and no clips yet,
-    appended after any existing rounds, then start the background job."""
+    """Create games.voices.clips_total clips over the volunteers with a
+    reference not yet in the game, appended after any existing rounds, then
+    start the background job."""
     cfg = _cfg()
-    volunteers = [v for v in VoiceVolunteer.query.filter_by(match_id=match.id).order_by(VoiceVolunteer.id)
-                  if v.reference_path is not None
-                  and VoiceClip.query.filter_by(volunteer_id=v.id).first() is None]
+    volunteers = VoiceVolunteer.query.filter_by(match_id=match.id, in_game=False).order_by(VoiceVolunteer.id)
+    volunteers = [v for v in volunteers if v.reference_path is not None]
     if not volunteers:
         return _json_error("voices.err_nothing_to_generate")
-    order = _round_order(volunteers, cfg.clips_per_volunteer)
+    order = _round_order(volunteers, cfg.clips_total, cfg.random_order)
     phrases = _pick_phrases(match, len(order), cfg.language)
     if phrases is None:
         return _json_error("voices.err_no_phrases")
+    for volunteer in volunteers:
+        volunteer.in_game = True
     last_round = db.session.query(db.func.max(VoiceClip.round_number)).filter_by(match_id=match.id).scalar() or 0
     for offset, (volunteer_id, phrase) in enumerate(zip(order, phrases), start=1):
         db.session.add(VoiceClip(match_id=match.id, volunteer_id=volunteer_id, round_number=last_round + offset,

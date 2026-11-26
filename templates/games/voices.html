@@ -29,7 +29,7 @@
 
       <div class="card">
         <h3>{{ t('voices.generate_title') }}</h3>
-        <p class="muted">{{ t('voices.generate_body', n=cfg.clips_per_volunteer) }}</p>
+        <p class="muted">{{ t('voices.generate_body', n=cfg.clips_total) }}{% if cfg.random_order %} {{ t('voices.generate_random') }}{% endif %}</p>
         <div class="row">
           <button type="button" class="btn btn--lg" id="generate"><i class="fa-solid fa-wand-magic-sparkles"></i>{{ t('voices.generate') }}</button>
           <button type="button" class="btn btn--ghost hidden" id="retry"><i class="fa-solid fa-rotate"></i>{{ t('voices.retry') }}</button>

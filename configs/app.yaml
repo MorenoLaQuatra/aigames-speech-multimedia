@@ -41,11 +41,13 @@ scoring:
   # Every game produces raw points on its own scale (a sound hit is worth a
   # few points, a run in the arcade game can be worth hundreds), so the
   # final ranking does not add raw points together. Each game awards
-  # placement points: 1st gets the first value, 2nd the second, ...; every
-  # place beyond the list gets the last value (4th, 5th, ... all get 4).
-  # Ties share the placement. With four games the maximum is 40.
-  # Raw points break ties in the final ranking.
-  placement_points: [10, 8, 6, 4]
+  # placement points: 1st gets the game's top_points (games.<game>.top_points),
+  # every next place placement_step less, for placement_places places; every
+  # place beyond gets the last value (top 10 -> 10, 8, 6, 4, 4, ...). Never
+  # below 0. Ties share the placement. Raw points break ties in the final
+  # ranking.
+  placement_step: 2
+  placement_places: 4
 
 # One process per model family, started on demand by the webapp and stopped
 # when idle (or when another one needs the GPU) - see services/model_manager.py.
@@ -92,6 +94,9 @@ models:
 
 games:
   noise:
+    # Placement points for 1st place (see scoring above). Default only: the
+    # admin UI (Amministrazione > Giochi) can change it and switch the game off.
+    top_points: 10
     turn_seconds: 150
     record_seconds: 4
     countdown_seconds: 3
@@ -99,11 +104,25 @@ games:
     # len(points_by_rank) predictions; points depend on its rank.
     points_by_rank: [5, 4, 3, 2, 1]
     top_k_shown: 5
+    # true: an "Ascolta un esempio" button plays a real example of the sound
+    # before the team imitates it (clips in static/audio/noise/, made by
+    # tools/fetch_noise_examples.py from AudioSet). Off: teams imitate from
+    # the name alone, which is harder and more fun.
+    play_examples: false
     model_id: "MIT/ast-finetuned-audioset-10-10-0.4593"
   voices:
+    # Placement points for 1st place (see scoring above). Default only: the
+    # admin UI (Amministrazione > Giochi) can change it and switch the game off.
+    top_points: 10
     turn_seconds: 600
     reference_seconds: 12
-    clips_per_volunteer: 2
+    # Clips made when "Genera le clip" is pressed, spread over the volunteers
+    # who recorded (since the last generation).
+    clips_total: 8
+    # true: each clip's voice is drawn at random - a volunteer may get
+    # several clips or none at all, so nobody can be ruled out.
+    # false: volunteers take turns in order (A, B, C, A, B, ...).
+    random_order: true
     # Points for each right guess (decimals allowed).
     points_correct: 2.5
     # true: a team also scores when it recognises its own volunteer's clone.
@@ -116,6 +135,9 @@ games:
     # minors) before the reference can be recorded. Stored on the volunteer.
     require_consent: false
   drawing:
+    # Placement points for 1st place (see scoring above). Default only: the
+    # admin UI (Amministrazione > Giochi) can change it and switch the game off.
+    top_points: 10
     turn_seconds: 150
     attempts_per_team: 2
     points_per_element: 2
@@ -184,6 +206,9 @@ games:
         # (workers/image_gen.py guard_fp16_overflow).
         cuda_fp16_guard: true
   runner:
+    # Placement points for 1st place (see scoring above). Default only: the
+    # admin UI (Amministrazione > Giochi) can change it and switch the game off.
+    top_points: 10
     turn_seconds: 150
     # Training: each command word is recorded push-to-talk (hold, say it,
     # release = one example), the room noise in one go; then a small head is
@@ -207,7 +232,7 @@ games:
     # the same sound can't fire again within suppression_ms (one sound spans
     # several overlapping analysis windows).
     probability_threshold: 0.75
-    suppression_ms: 700
+    suppression_ms: 400
     overlap_factor: 0.75
     # Game pace - deliberately slow, recognition takes ~0.3-0.8 s: an
     # obstacle is on screen for fall_seconds before it reaches the runner.

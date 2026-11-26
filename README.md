@@ -110,8 +110,12 @@ Model weights download from Hugging Face on first use into
 ### Scoring
 
 Each game scores on its own scale. Per game, teams are ranked and receive
-placement points (`scoring.placement_points`: 10/8/6/4, every place from 4th
-down gets 4; ties share the placement), so the maximum over four games is 40. The final ranking sums placement points over the games that
+placement points: 1st gets the game's top points (set in *Amministrazione >
+Giochi*, default `games.<game>.top_points`: 10),
+each next place `scoring.placement_step` (2) less, for `scoring.placement_places`
+(4) places, so 10/8/6/4 by default; every lower place gets the last value and
+ties share the placement. A game can also be switched off there: it leaves the
+dashboard and the standings (its scores are kept). The final ranking sums placement points over the games that
 were actually played; raw points break ties. Every point is a row in
 `score_events`, so the match page shows a full log where any score can be undone.
 
@@ -149,6 +153,15 @@ static/img/games/          game artwork (school-flyer pictures as WebP: <slug>.w
 **Amministrazione > Contenuti giochi**: sounds to imitate (with the AudioSet
 classes that count as a hit), voice phrases, drawing scenes (elements to
 detect and forbidden words). Changes apply to the next turns.
+
+**Sound Challenge examples** (off by default): with `games.noise.play_examples:
+true` in `configs/app.yaml`, an "Ascolta un esempio" button plays a real
+4-second example of the sound before the team imitates it. The clips are in
+`static/audio/noise/` (sources in `sources.json`) and come from the AudioSet
+evaluation set. For each sound the classifier itself picks the clip it
+recognises best. To regenerate them: `pip install "pyarrow<18"` then
+`PYTHONPATH=. python tools/fetch_noise_examples.py`. Sounds added from the
+admin page have no example, so the button doesn't appear for them.
 
 ## Cloudflare tunnel
 

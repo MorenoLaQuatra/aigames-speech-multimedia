@@ -12,6 +12,7 @@ most once - a better retry replaces the earlier score (ScoreEvent ref
 0-point events so the match log shows every attempt.
 """
 
+import os
 import random
 
 import requests
@@ -19,7 +20,7 @@ from flask import Blueprint, abort, current_app, flash, jsonify, redirect, rende
 from flask_login import current_user, login_required
 
 from content.audioset_it import AUDIOSET_IT
-from content.noise import AUDIOSET_LABELS, unknown_labels
+from content.noise import AUDIOSET_LABELS, EXAMPLES_DIR, example_slug, unknown_labels
 from extensions import db
 from i18n import get_locale, localized, t
 from models import NOISE_CATEGORIES, NoiseTarget, ScoreEvent, Team
@@ -32,6 +33,17 @@ noise_bp = Blueprint("noise", __name__, url_prefix="/games/noise")
 WORKER = "audio_classifier"
 
 
+def _example_url(target):
+    """URL of the target's example clip, or None: examples switched off
+    (games.noise.play_examples), or no clip (custom targets have none)."""
+    if not current_app.games_config.games.noise.play_examples:
+        return None
+    filename = f"{EXAMPLES_DIR}/{example_slug(target.name_en)}.mp3"
+    if not os.path.isfile(os.path.join(current_app.static_folder, filename)):
+        return None
+    return url_for("static", filename=filename)
+
+
 def _target_dict(target):
     return {
         "id": target.id,
@@ -39,6 +51,7 @@ def _target_dict(target):
         "emoji": target.emoji,
         "category": target.category,
         "labels": target.label_list,
+        "example": _example_url(target),
     }
 
 

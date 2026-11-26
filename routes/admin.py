@@ -1,7 +1,7 @@
-"""Admin panel: accounts, game content (links to each game's own content
-page), and the model processes."""
+"""Admin panel: accounts, games on/off and placement points, game content
+(links to each game's own content page), and the model processes."""
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from flask_wtf import FlaskForm
 from wtforms import PasswordField, SelectField, StringField
@@ -11,7 +11,9 @@ from extensions import db
 from i18n import t
 from models import ROLE_ADMIN, ROLES, Match, User
 from routes.auth import MIN_PASSWORD_LENGTH
+from routes.games import GAMES
 from services.context import admin_required
+from services.game_settings import TOP_POINTS_MAX, game_settings, save_game_settings
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -117,6 +119,42 @@ def reset_password(user_id):
     else:
         flash(t("auth.password_invalid", n=MIN_PASSWORD_LENGTH), "error")
     return redirect(url_for("admin.users"))
+
+
+@admin_bp.route("/games")
+@login_required
+@admin_required
+def games():
+    scoring = current_app.games_config.scoring
+    settings = game_settings()
+    for setting in settings.values():
+        setting["places"] = [max(0, setting["top_points"] - scoring.placement_step * i)
+                             for i in range(scoring.placement_places)]
+    return render_template("admin/games.html", settings=settings, top_max=TOP_POINTS_MAX,
+                           step=scoring.placement_step, places=scoring.placement_places)
+
+
+@admin_bp.route("/games", methods=["POST"])
+@login_required
+@admin_required
+def save_games():
+    values = {}
+    for game in GAMES:
+        slug = game["slug"]
+        try:
+            top_points = int(request.form.get(f"top-{slug}", ""))
+        except ValueError:
+            top_points = -1
+        if not 0 <= top_points <= TOP_POINTS_MAX:
+            flash(t("admin.games_invalid_points", max=TOP_POINTS_MAX), "error")
+            return redirect(url_for("admin.games"))
+        values[slug] = {"enabled": f"enabled-{slug}" in request.form, "top_points": top_points}
+    if not any(value["enabled"] for value in values.values()):
+        flash(t("admin.games_none_enabled"), "error")
+        return redirect(url_for("admin.games"))
+    save_game_settings(values, current_user)
+    flash(t("admin.games_saved"), "success")
+    return redirect(url_for("admin.games"))
 
 
 @admin_bp.route("/content")

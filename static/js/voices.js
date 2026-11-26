@@ -111,7 +111,7 @@
         + (state.jobRunning ? ` · ${S.js_generating}` : "")
       : "";
     retryBtn.classList.toggle("hidden", c.failed === 0);
-    const canGenerate = state.volunteers.some((v) => v.hasReference && !v.hasClips);
+    const canGenerate = state.volunteers.some((v) => v.hasReference && !v.inGame);
     generateBtn.disabled = !canGenerate;
 
     // Never rebuild the cards in the middle of a recording (the button is in them).
@@ -177,7 +177,7 @@
     }
 
     const needsConsent = cfg.requireConsent && !volunteer.consent;
-    if (needsConsent && !volunteer.hasClips) {
+    if (needsConsent && !volunteer.inGame) {
       const label = el("label", "checkbox vo-consent");
       const box = el("input");
       box.type = "checkbox";
@@ -197,7 +197,7 @@
       row.append(label);
     }
 
-    if (!volunteer.hasClips) {
+    if (!volunteer.inGame) {
       const rec = el("button", "btn btn--sm");
       rec.disabled = needsConsent;
       if (needsConsent) rec.title = S.err_consent_required;
@@ -439,7 +439,7 @@
       select.disabled = clip.revealed;
       select.append(new Option(`— ${S.js_choose} —`, ""));
       cfg.teams.forEach((group) => {
-        const members = state.volunteers.filter((v) => v.teamId === group.id && v.hasClips);
+        const members = state.volunteers.filter((v) => v.teamId === group.id && v.inGame);
         if (!members.length) return;
         const optgroup = el("optgroup");
         optgroup.label = group.name;

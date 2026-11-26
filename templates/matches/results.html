@@ -55,7 +55,7 @@
       </tbody>
     </table>
   </div>
-  <p class="caption" style="margin-top: var(--sp-2)">{{ t('results.explain', points=placement_points | join(', ')) }}</p>
+  <p class="caption" style="margin-top: var(--sp-2)">{{ t('results.explain') }}</p>
 </section>
 
 <section style="margin-top: var(--sp-5)">
@@ -68,7 +68,7 @@
         {% if game.slug not in standings.played %}<span class="badge">{{ t('results.not_played') }}</span>{% endif %}
       </div>
       <table class="table table--compact">
-        <thead><tr><th>#</th><th>{{ t('matches.team') }}</th><th class="num">{{ t('results.game_score') }}</th><th class="num">{{ t('results.placement_points_short') }}</th></tr></thead>
+        <thead><tr><th>#</th><th>{{ t('matches.team') }}</th><th class="num">{{ t('results.game_score') }}</th><th class="num">{{ t('display.col_placement', points=placement[game.slug] | join('/')) }}</th></tr></thead>
         <tbody>
         {% for row in standings.per_game[game.slug] %}
         <tr>

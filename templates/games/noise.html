@@ -38,6 +38,8 @@
             <div class="stage__big" id="target-name"></div>
           </div>
         </div>
+        <button type="button" class="btn btn--ghost hidden" id="example-btn"><i class="fa-solid fa-volume-high"></i>{{ t('noise.example') }}</button>
+        <audio id="example-audio" preload="auto"></audio>
         <div class="countdown hidden" id="countdown" aria-live="assertive"></div>
         <button type="button" class="record-btn" id="record-btn" aria-label="{{ t('noise.record') }}" disabled>
           <i class="fa-solid fa-microphone"></i>
